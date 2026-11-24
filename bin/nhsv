@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# NHSV launcher: owns the tty, runs the player, exits on any key except the control keys:
+# p pauses/resumes, right and left arrow step forward/back while paused (sent to the player on a pipe).
+set -u
+
+REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/nhsv"
+LOG="$STATE/player.log"
+mkdir -p "$STATE"
+
+if [[ ! -t 0 || ! -t 1 ]]; then
+    echo "nhsv: needs an interactive terminal" >&2
+    exit 1
+fi
+
+if [[ -n "${NHSV_PLAYER:-}" ]]; then
+    read -r -a PLAYER <<<"$NHSV_PLAYER"
+else
+    PY="$REPO/.venv/bin/python"  # development checkout (uv sync)
+    if [[ ! -x "$PY" ]]; then
+        PY="$(command -v python3 || true)"  # installed copy: standard library only
+        if [[ -z "$PY" ]] || ! "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+            echo "nhsv: needs Python 3.11 or newer (python3)" >&2
+            exit 1
+        fi
+        export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
+    fi
+    PLAYER=("$PY" -m nhsv)
+fi
+
+saved_stty="$(stty -g)"
+player_pid=""
+fifo="$(mktemp -u "$STATE/keys.XXXXXX")"
+mkfifo -m 600 "$fifo"
+
+# Discard pending keystrokes so none reach the shell after we exit.
+drain_input() {
+    while IFS= read -r -s -n 1 -t 0.05 key; do :; done
+}
+
+cleanup() {
+    if [[ -n "$player_pid" ]] && kill -0 "$player_pid" 2>/dev/null; then
+        kill -TERM "$player_pid" 2>/dev/null
+        for _ in {1..10}; do
+            kill -0 "$player_pid" 2>/dev/null || break
+            sleep 0.1
+        done
+        kill -KILL "$player_pid" 2>/dev/null
+        wait "$player_pid" 2>/dev/null
+    fi
+    exec 3>&- 2>/dev/null
+    rm -f "$fifo"
+    drain_input
+    stty "$saved_stty"
+    printf '\e[0m\e[?25h\e[?1049l'
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+
+printf '\e[?1049h\e[?25l\e[2J'
+stty raw -echo
+
+nice -n 10 "${PLAYER[@]}" <"$fifo" 2>>"$LOG" &
+player_pid=$!
+exec 3>"$fifo"  # opens once the player has opened the pipe for reading
+
+status=0
+while true; do
+    IFS= read -r -s -n 1 -t 0.2 key
+    rc=$?
+    if (( rc == 0 )); then
+        if [[ "$key" == [pP] ]]; then
+            printf p >&3
+            continue
+        fi
+        if [[ "$key" == $'\e' ]]; then
+            IFS= read -r -s -n 2 -t 0.05 rest
+            case "$rest" in
+                "[C"|"OC") printf r >&3; continue ;;
+                "[D"|"OD") printf l >&3; continue ;;
+            esac
+        fi
+        drain_input  # rest of a multi-byte key (F-keys, paste)
+        break
+    fi
+    if (( rc <= 128 )); then
+        break  # EOF/EIO: terminal is gone (timeouts return >128)
+    fi
+    if ! kill -0 "$player_pid" 2>/dev/null; then
+        wait "$player_pid"
+        status=$?
+        player_pid=""
+        printf '\e[0m\e[2J\e[1;1Hnhsv: player exited (%d), see %s' "$status" "$LOG"
+        IFS= read -r -s -n 1 -t 3 key  # dismissable; the key is swallowed by cleanup
+        break
+    fi
+done
+exit "$status"
