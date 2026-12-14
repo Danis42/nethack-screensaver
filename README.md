@@ -15,7 +15,7 @@ is about 100 hours of play. [GAMES.md](GAMES.md) lists them all.
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Danis42/nhsv/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Danis42/nethack-screensaver/main/install.sh | sh
 ```
 
 or, from a clone of this repository, `sh install.sh`.

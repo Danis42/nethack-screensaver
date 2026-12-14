@@ -1,12 +1,12 @@
 #!/bin/sh
 # NHSV installer: a NetHack screensaver for the terminal that replays recorded human games.
-#   curl -fsSL https://raw.githubusercontent.com/Danis42/nhsv/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Danis42/nethack-screensaver/main/install.sh | sh
 # Installs into ~/.local (no root, no package manager). Run it again to update.
 # Options (environment): NHSV_NO_HOOK=1 skips the ~/.zshrc line.
 set -eu
 
 VERSION="v1.0.0"
-REPO="https://github.com/Danis42/nhsv"
+REPO="https://github.com/Danis42/nethack-screensaver"
 REPLAYS="nhsv-replays-v1.tar"
 REPLAYS_SHA256="e53ed013f5336afe30a715059b4580097ee72978b435e8363a31108000c9a2bb"
 SOURCE_URL="${NHSV_SOURCE_URL:-$REPO/archive/refs/tags/$VERSION.tar.gz}"  # overrides for testing
