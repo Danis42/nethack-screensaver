@@ -143,27 +143,86 @@ def _wrap(cells, width):
     return lines
 
 
-def _wide_menu(rows, r1):
-    """(left column, bottom row) of a menu drawn right of the 80-column map on a tty screen, or None.
+INDENT = 3  # menu lines may start a little right of the menu's left edge (items after a header)
+GAP = 20  # spaces inside a menu line stay below this (column layouts such as the spell menu)
 
-    None also when a line runs across column 80, as the menu's left edge is then unknown.
+
+def _wide_menu(rows, r1):
+    """(left column, bottom row) of a tty menu whose lines run past column 80, or None.
+
+    wintty.c draws a menu from row 0 at column offx and clears each of its rows from offx to the right; the map
+    may run up to offx - 1. offx can lie left of column 80 (NAO's build: min(min(82, cols / 2), cols - width - 1)),
+    so the left edge is the leftmost column where a word of row 0 starts (offy is 0, so the first menu line is
+    there) and from which row 0 and every line past column 80 read as menu text: no gap of GAP spaces (the map
+    left of the menu is further away, or touches it with a wall) and no word running across it. The bottom row
+    is the last menu line, which may lie on the status rows (a long menu covers them).
     """
-    cols = len(rows[0])
-    first = {}
-    for r in range(len(rows)):
-        c = next((c for c in range(W, len(rows[r])) if rows[r][c][0] != " "), None)
-        if c is not None:
-            first[r] = c
-    above = [r for r in first if 1 <= r < r1]
-    if not above or cols <= W or any(first[r] == W and rows[r][W - 1][0] != " " for r in above):
+    if not rows or len(rows[0]) <= W:
         return None
-    x0 = min(first[r] for r in above + ([0] if 0 in first else []))
-    return x0, max(r for r in first if r < r1 or first[r] >= x0)
+    n = min(r1, len(rows))
+    wide = [r for r in range(n) if any(c[0] != " " for c in rows[r][W:])]
+    if not wide or wide == [0]:  # only row 0 runs past column 80: a long message (fit_body wraps it)
+        return None
+
+    def ch(r, x):
+        return rows[r][x][0] if 0 <= x < len(rows[r]) else " "
+
+    def crossed(r, x):  # a word runs across column x
+        return ch(r, x - 1).isalnum() and ch(r, x).isalnum()
+
+    def gapped(r, x):  # a run of GAP spaces between column x and the end of row r's text
+        text = "".join(c[0] for c in rows[r][x:]).rstrip()
+        return " " * GAP in text.lstrip() or len(text) - len(text.lstrip()) >= GAP
+
+    lines = sorted(set(wide) | {0})
+    width = len(rows[0])
+    x0 = next((x for x in range(width) if ch(0, x) != " " and ch(0, x - 1) == " "
+               and not any(crossed(r, x) or gapped(r, x) for r in lines)), None)
+    if x0 is None:  # no first line in row 0: a menu right of column 80 starts where its lines start
+        firsts = [next(x for x in range(W, len(rows[r])) if ch(r, x) != " ") for r in wide]
+        if any(crossed(r, W) for r in wide):
+            return None
+        x0 = min(firsts)
+    bottom = max(wide)
+    for r in range(bottom + 1, len(rows)):  # short menu lines below, such as '(end)'
+        if not any(ch(r, x0 + i) != " " for i in range(INDENT + 1)) or crossed(r, x0):
+            break
+        bottom = r
+    return x0, bottom
 
 
 def _pad(row, width):
     row = row[:width]
     return row + [BLANK] * (width - len(row))
+
+
+PAGE_MARK = re.compile(r"\((end|\d+ of \d+)\)")
+
+
+def _window_below_map(rows, r1):
+    """(left column, bottom row) of a window that runs below the map rows (a tall screen), or None."""
+    below = [r for r in range(1 + MAP_ROWS, min(r1, len(rows))) if _text(rows[r])]
+    if not below:
+        return None
+    x0 = min(next(c for c, cell in enumerate(rows[r]) if cell[0] != " ") for r in below)
+    return x0, max(below)
+
+
+def _first_page(rows, window, tw, thb):
+    """A window taller than thb rows, full-screen as wintty.c pages it: its first thb - 1 lines, then a page
+    marker. The recorded marker stays when it names a page of several; else '(1 of n)' for this screen."""
+    x0, bottom = window
+    lines = [_pad(rows[r][x0:], tw) for r in range(min(bottom + 1, len(rows)))]
+    while lines and not _text(lines[-1]):
+        lines.pop()
+    recorded = _text(lines[-1]).strip() if lines else ""
+    if PAGE_MARK.fullmatch(recorded):
+        lines.pop()
+    per = thb - 1
+    pages = max(1, -(-len(lines) // per))
+    mark = recorded if PAGE_MARK.fullmatch(recorded) and recorded not in ("(end)", "(1 of 1)") else f"(1 of {pages})"
+    out = lines[:per] + [[BLANK] * tw for _ in range(per - len(lines[:per]))]
+    return out + [_pad([(ch, "default", "default", 0) for ch in mark], tw)]
 
 
 def fit_body(rows, r1, tw, thb):
@@ -172,11 +231,15 @@ def fit_body(rows, r1, tw, thb):
     What fits stays in place. A menu that does not fit is placed as wintty.c would on a tw x (thb + 2) terminal:
     at offx = tw - width - 1, full-screen when that is 10 or less (standard build, whose menus are right-aligned),
     or at min(min(82, tw / 2), tw - width - 1) (H2344_BROKEN, NAO's build); a menu taller than the screen is
-    full-screen. A message longer than the line wraps at a space onto the next lines.
+    full-screen and shows its first page (_first_page). A message longer than the line wraps at a space onto the
+    next lines.
     """
     out = [_pad(rows[r], tw) if r < min(r1, len(rows)) else [BLANK] * tw for r in range(thb)]
     cols = max((len(row) for row in rows), default=W)
     menu = _wide_menu(rows, r1) if cols > W else None
+    window = menu or _window_below_map(rows, r1)
+    if window and window[1] >= thb:
+        return _first_page(rows, window, tw, thb)
     if menu:
         x0, bottom = menu
         width = max(max((c for c in range(x0, len(rows[r])) if rows[r][c][0] != " "), default=x0) - x0 + 1
@@ -198,6 +261,16 @@ def fit_body(rows, r1, tw, thb):
         for i, line in enumerate(_wrap(rows[0][:end], tw)[:thb]):
             out[i] = _pad(line, tw)
     return out
+
+
+WORDS = re.compile(r"[A-Za-z]{2,} +[A-Za-z]{2,}")
+LONG_WORD = re.compile(r"[A-Za-z]{4,}")
+
+
+def _is_text(line):
+    """True for a line of words: two words of 2+ letters, or a word of 4+ letters with 3+ different letters
+    (a row of monsters such as 'oooo' or 'dd' is not text)."""
+    return bool(WORDS.search(line)) or any(len(set(w)) >= 3 for w in LONG_WORD.findall(line))
 
 
 def _popups(rows, geo):
@@ -228,6 +301,8 @@ def _popups(rows, geo):
             lines = [rows[r][x + 1:x2] for r in range(y + 1, y2)]
             while lines and not "".join(c[0] for c in lines[-1]).strip():
                 lines.pop()
+            if not any(_is_text("".join(c[0] for c in line)) for line in lines):
+                continue  # a room drawn with the same line characters: map, not a pop-up
             ends = [max((i for i, c in enumerate(line) if c[0] != " "), default=-1) + 1 for line in lines]
             found.append([line[:max(ends, default=0)] for line in lines])
             last = min(y2 + 1, len(rows))  # the bottom border row, when drawn
@@ -254,7 +329,8 @@ def _place_popup(out, popup, tw, thb):
 
 
 def cut(rows, geo, prev_status=None, size=(W, H)):
-    """(frame of size (width, height), {"kind", "msg", "status"}) using a geometry from detect().
+    """(frame of size (width, height), {"kind", "msg", "status", "carried", "partial"}) using a geometry from
+    detect().
 
     The frame has the classic layout: message on row 0, the map in rows 1-21 and columns 0-79, the status
     lines on the last two rows; menus stand right of the map when there is room (see fit_body). When the
@@ -272,6 +348,7 @@ def cut(rows, geo, prev_status=None, size=(W, H)):
         end = menu[0]  # a tty menu right of the map may cover the status rows' right side
     raw = [_text(src[r][:end], col).rstrip(" │|") if r < len(src) else "" for r in range(r1, r2 + 1)]
     covered = any(a <= r2 and b >= r1 for a, b in spans)  # a pop-up over the status panel: its text is partial
+    covered = covered or (menu is not None and menu[1] >= r1)  # so is a tty menu running over the status rows
     carried = not names_level(raw[-1]) or (covered and bool(prev_status))
     status = list(prev_status) if carried and prev_status else fold_status(raw)
     copied = tty and not carried and r2 == r1 + 1
@@ -291,7 +368,9 @@ def cut(rows, geo, prev_status=None, size=(W, H)):
     for i, s in enumerate(status):
         if not copied or len(s) > tw:
             _set_line(out, th - 2 + i, shorten_status(s, tw))
-    return out, {"kind": geo["kind"], "msg": msg, "status": status}
+    # partial: the status rows were covered and no earlier status was known, so the status shown is incomplete
+    return out, {"kind": geo["kind"], "msg": msg, "status": status, "carried": carried,
+                 "partial": covered and not prev_status}
 
 
 def extract(rows):
@@ -300,17 +379,41 @@ def extract(rows):
     return (None, {}) if geo is None else cut(rows, geo)
 
 
-# Removed in this order until the line fits: gold, power, experience points, armour class.
-LOW_PRIORITY = [(r"\$:\d+", ""), (r"Pw:\d+\(\d+\)", ""), (r"(Xp:\d+)/\d+", r"\1"), (r"AC:-?\d+", "")]
+# Removed in this order until the line fits: gold, power, experience points, armour class. Group 1, if any, stays.
+LOW_PRIORITY = [r"\$:\d+", r"Pw:\d+\(\d+\)", r"(Xp:\d+)/\d+", r"AC:-?\d+"]
+
+
+def _text_of(cells):
+    return "".join(c[0] for c in cells)
+
+
+def _squeeze(cells):
+    """Cells without leading and trailing blanks and with runs of blanks shortened to one."""
+    out = [c for i, c in enumerate(cells) if c[0] != " " or (i and cells[i - 1][0] != " ")]
+    while out and out[0][0] == " ":
+        out.pop(0)
+    while out and out[-1][0] == " ":
+        out.pop()
+    return out
+
+
+def shorten_cells(cells, width=W):
+    """A status line as cells, shortened to width like shorten_status; the cells kept keep their colours."""
+    text = _text_of(cells)
+    start = len(text) - len(text.lstrip())
+    cells = cells[start:start + len(text.strip())]
+    if len(cells) <= width:
+        return cells
+    cells = _squeeze(cells)
+    for pattern in LOW_PRIORITY:
+        if len(cells) <= width:
+            break
+        m = re.search(pattern, _text_of(cells))
+        if m:
+            keep = m.end(1) if m.groups() else m.start()
+            cells = _squeeze(cells[:keep] + cells[m.end():])
+    return cells[:width]
 
 
 def shorten_status(line, width=W):
-    line = line.strip()
-    if len(line) <= width:
-        return line
-    line = re.sub(r" {2,}", " ", line)
-    for pattern, repl in LOW_PRIORITY:
-        if len(line) <= width:
-            break
-        line = re.sub(r" {2,}", " ", re.sub(pattern, repl, line, count=1)).strip()
-    return line[:width]
+    return _text_of(shorten_cells([(ch, "default", "default", 0) for ch in line], width))

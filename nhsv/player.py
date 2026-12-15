@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import replayfile
 from .cells import BLANK, BOLD, H, REVERSE, W
-from .layout import fit_body
+from .layout import fit_body, shorten_cells
 from .config import data_dir, load_config, state_dir
 
 COLORS = {"black": 0, "red": 1, "green": 2, "brown": 3, "blue": 4, "magenta": 5, "cyan": 6, "white": 7}
@@ -67,8 +67,14 @@ def view(cells, cols, rows):
     if width <= cols and height <= rows:
         return cells
     tw, th = max(W, min(width, cols)), max(H, min(height, rows))
-    status = [(row[:tw] + [BLANK] * (tw - len(row)))[:tw] for row in cells[-2:]]
-    return fit_body(cells, height - 2, tw, th - 2) + status
+    return fit_body(cells, height - 2, tw, th - 2) + [_status_line(row, tw) for row in cells[-2:]]
+
+
+def _status_line(row, width):
+    """A status row in width columns: as drawn when it fits, else shortened like at prep, keeping its colours."""
+    if len("".join(c[0] for c in row).rstrip()) > width:
+        row = shorten_cells(row, width)
+    return (row[:width] + [BLANK] * (width - len(row)))[:width]
 
 
 PAUSED = " PAUSED "

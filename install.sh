@@ -5,10 +5,10 @@
 # Options (environment): NHSV_NO_HOOK=1 skips the ~/.zshrc line.
 set -eu
 
-VERSION="v1.0.0"
+VERSION="v1.1.0"
 REPO="https://github.com/Danis42/nethack-screensaver"
-REPLAYS="nhsv-replays-v1.tar"
-REPLAYS_SHA256="e53ed013f5336afe30a715059b4580097ee72978b435e8363a31108000c9a2bb"
+REPLAYS="nhsv-replays-v2.tar"
+REPLAYS_SHA256="8f5760d7d7a4e14ad61d73c2ab3db9448ea9d7bcac65e5bd5d9cfaa713d9a37a"
 SOURCE_URL="${NHSV_SOURCE_URL:-$REPO/archive/refs/tags/$VERSION.tar.gz}"  # overrides for testing
 RELEASE_URL="${NHSV_RELEASE_URL:-$REPO/releases/download/$VERSION}"
 
@@ -63,12 +63,12 @@ mv "$APP.new" "$APP"
 ln -sf "$APP/bin/nhsv" "$BIN/nhsv"
 say "program installed in $APP"
 
-# 2. Replays (about 105 MB), only when this release's set is not there yet.
+# 2. Replays (about 103 MB), only when this release's set is not there yet.
 R="$DATA/replays"
 if [ "$(cat "$R/.release" 2>/dev/null || true)" = "$REPLAYS_SHA256" ]; then
     say "replays are up to date"
 else
-    say "downloading the replays (about 105 MB)"
+    say "downloading the replays (about 103 MB)"
     fetch "$RELEASE_URL/$REPLAYS" "$TMP/$REPLAYS"
     echo "$REPLAYS_SHA256  $TMP/$REPLAYS" | sha256sum -c --quiet - || die "replay download is damaged, try again"
     mkdir "$TMP/replays"

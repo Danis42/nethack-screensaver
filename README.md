@@ -24,7 +24,7 @@ You need Linux with `python3` 3.11 or newer, `bash`, `tar` and `curl` or `wget`.
 needed, and the installer never uses root. It:
 
 - copies the program to `~/.local/share/nhsv/app` and links `~/.local/bin/nhsv`;
-- downloads the replays (about 105 MB, checked against a SHA-256) into `~/.local/share/nhsv/replays`;
+- downloads the replays (about 103 MB, checked against a SHA-256) into `~/.local/share/nhsv/replays`;
 - adds one marked line to `~/.zshrc` so the screensaver starts after 5 minutes idle at the prompt. Set
   `NHSV_NO_HOOK=1` when you run the installer to skip this.
 

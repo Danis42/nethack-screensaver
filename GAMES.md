@@ -11,7 +11,7 @@ If one of these games is yours and you want it removed, please open an issue.
 |---|---|---|---|---:|---|---:|
 | ascension | Sodu | Arc-Dwa-Fem-Law | ascended | 41,115 | 2026-06 | 79 |
 | ascension | Getivurem | Arc-Dwa-Mal-Law | ascended | 62,747 | 2026-05 | 99 |
-| ascension | Barobam | Arc-Gno-Mal-Neu | ascended | 46,907 | 2026-07 | 33 |
+| ascension | Barobam | Arc-Gno-Mal-Neu | ascended | 46,907 | 2026-07 | 58 |
 | ascension | Dusulo | Arc-Hum-Fem-Law | ascended | 61,524 | 2026-06 | 97 |
 | ascension | Kanosa | Arc-Hum-Mal-Law | ascended | 53,991 | 2026-06 | 94 |
 | ascension | Kifatifikit | Arc-Hum-Mal-Neu | ascended | 59,629 | 2026-06 | 96 |
@@ -33,15 +33,15 @@ If one of these games is yours and you want it removed, please open an issue.
 | ascension | Emadi | Hea-Hum-Mal-Neu | ascended | 34,163 | 2026-06 | 112 |
 | ascension | Bosavaf | Kni-Hum-Fem-Law | ascended | 49,009 | 2026-06 | 82 |
 | ascension | Barobam | Kni-Hum-Mal-Law | ascended | 53,298 | 2026-05 | 57 |
-| ascension | Dolu | Mon-Hum-Fem-Cha | ascended | 71,705 | 2026-07 | 104 |
+| ascension | Dolu | Mon-Hum-Fem-Cha | ascended | 71,705 | 2026-07 | 75 |
 | ascension | Arevosu | Mon-Hum-Fem-Neu | ascended | 69,416 | 2026-05 | 166 |
 | ascension | Barobam | Mon-Hum-Mal-Cha | ascended | 50,194 | 2026-05 | 52 |
 | ascension | Itozom | Mon-Hum-Mal-Law | ascended | 48,998 | 2026-06 | 126 |
 | ascension | Pinedet | Mon-Hum-Mal-Neu | ascended | 53,692 | 2026-07 | 76 |
 | ascension | Susevomu | Pri-Elf-Fem-Cha | ascended | 64,417 | 2026-07 | 122 |
-| ascension | Barobam | Pri-Elf-Mal-Cha | ascended | 59,321 | 2026-07 | 56 |
+| ascension | Barobam | Pri-Elf-Mal-Cha | ascended | 59,321 | 2026-07 | 67 |
 | ascension | Irafulorarud | Pri-Hum-Fem-Law | ascended | 45,801 | 2026-07 | 127 |
-| ascension | Dolu | Pri-Hum-Fem-Neu | ascended | 79,902 | 2026-06 | 121 |
+| ascension | Dolu | Pri-Hum-Fem-Neu | ascended | 79,902 | 2026-06 | 62 |
 | ascension | Emadi | Pri-Hum-Mal-Law | ascended | 38,779 | 2026-07 | 121 |
 | ascension | Barobam | Pri-Hum-Mal-Neu | ascended | 51,473 | 2026-05 | 59 |
 | ascension | Fepopeb | Ran-Elf-Fem-Cha | ascended | 38,786 | 2026-06 | 71 |
@@ -51,13 +51,13 @@ If one of these games is yours and you want it removed, please open an issue.
 | ascension | Ukipuro | Rog-Hum-Fem-Cha | ascended | 50,720 | 2026-05 | 110 |
 | ascension | Opiro | Rog-Hum-Mal-Cha | ascended | 64,530 | 2026-05 | 92 |
 | ascension | Pinedet | Rog-Orc-Fem-Cha | ascended | 48,599 | 2026-07 | 52 |
-| ascension | Utugedus | Rog-Orc-Mal-Cha | ascended | 34,114 | 2026-06 | 55 |
+| ascension | Utugedus | Rog-Orc-Mal-Cha | ascended | 34,114 | 2026-06 | 56 |
 | ascension | Dulopudupi | Sam-Hum-Fem-Law | ascended | 55,572 | 2026-07 | 86 |
 | ascension | Remusun | Sam-Hum-Mal-Law | ascended | 63,310 | 2026-07 | 102 |
 | ascension | Bagut | Tou-Hum-Fem-Neu | ascended | 63,332 | 2026-05 | 170 |
 | ascension | Barobam | Tou-Hum-Mal-Neu | ascended | 64,639 | 2026-05 | 62 |
 | ascension | Barobam | Val-Dwa-Fem-Law | ascended | 50,733 | 2026-05 | 52 |
-| ascension | Alogu | Val-Hum-Fem-Law | ascended | 63,289 | 2026-05 | 121 |
+| ascension | Tunidefomap | Val-Hum-Fem-Law | ascended | 61,837 | 2026-06 | 61 |
 | ascension | Varanu | Val-Hum-Fem-Neu | ascended | 62,375 | 2026-05 | 80 |
 | ascension | Boratus | Wiz-Elf-Fem-Cha | ascended | 64,330 | 2026-06 | 118 |
 | ascension | Boratus | Wiz-Elf-Mal-Cha | ascended | 52,643 | 2026-06 | 109 |
